@@ -1,0 +1,6 @@
+{
+    "name": "Study.Items",
+    "rootNamespace": "Study.Items",
+    "references": [ "Study.Events" ],
+    "noEngineReferences": true
+}

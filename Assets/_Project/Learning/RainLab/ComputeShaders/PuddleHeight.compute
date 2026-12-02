@@ -1,0 +1,48 @@
+#pragma kernel Advance
+
+Texture2D<float4> _PuddleRead;
+Texture2D<float4> _PuddleMask;
+SamplerState sampler_linear_clamp;
+RWTexture2D<float4> _PuddleWrite;
+float4 _PuddleStep; // Courant X²/Z²，速度保留率，水面等值线。
+float4 _PuddleWorldSize;
+float4 _PuddleImpacts[24]; // UV、振幅（米）、撞击核半径（米）。
+int _PuddleImpactCount;
+
+[numthreads(8, 8, 1)]
+void Advance(uint3 id : SV_DispatchThreadID)
+{
+    int2 pixel = int2(id.xy);
+    uint width, height;
+    _PuddleWrite.GetDimensions(width, height);
+    int2 limit = int2(width, height) - 1;
+    if (any(pixel > limit)) return;
+    float2 uv = (pixel + 0.5) / float2(width, height);
+    float wetDepth = _PuddleMask.SampleLevel(sampler_linear_clamp, uv, 0).r - _PuddleStep.w;
+    if (wetDepth <= 0.001)
+    {
+        _PuddleWrite[pixel] = 0.0;
+        return;
+    }
+
+    float2 history = _PuddleRead.Load(int3(pixel, 0)).rg;
+    float left = _PuddleRead.Load(int3(max(pixel - int2(1, 0), 0), 0)).r;
+    float right = _PuddleRead.Load(int3(min(pixel + int2(1, 0), limit), 0)).r;
+    float back = _PuddleRead.Load(int3(max(pixel - int2(0, 1), 0), 0)).r;
+    float forward = _PuddleRead.Load(int3(min(pixel + int2(0, 1), limit), 0)).r;
+    // R/G 分别为当前与前一时刻。曲率使高度差产生传播，左右和前后的世界间距可以不同。
+    float curvature = _PuddleStep.x * (left + right - 2.0 * history.x) +
+        _PuddleStep.y * (back + forward - 2.0 * history.x);
+    float next = history.x + (history.x - history.y) * _PuddleStep.z + curvature;
+
+    [loop] for (int i = 0; i < _PuddleImpactCount; i++)
+    {
+        float4 impact = _PuddleImpacts[i];
+        float2 offset = (uv - impact.xy) * _PuddleWorldSize.xy;
+        float kernelWeight = saturate(1.0 - dot(offset, offset) / (impact.w * impact.w));
+        next -= impact.z * kernelWeight * kernelWeight;
+    }
+    // 浅缘吸收能量，避免窄小水坑的反射波长期堆积。
+    next *= lerp(0.82, 0.999, smoothstep(0.003, 0.145, wetDepth));
+    _PuddleWrite[pixel] = float4(clamp(next, -0.11, 0.11), history.x, 0, 0);
+}

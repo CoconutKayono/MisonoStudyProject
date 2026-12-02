@@ -1,0 +1,22 @@
+﻿# Unity 6000.6.7f1 | Windows 11  (10.0.26200) | 12th Gen Intel(R) Core(TM) i5-12400F | NVIDIA GeForce GTX 1650 | Direct3D 11.0 [level 11.1]
+# Editor=True | timingEnabled=True | 1280x720 | count=64 | projected bounds coverage=64.9 %
+# warmup=120 sample_window=180 repeats=3 vSync=0 targetFrameRate=-1 MSAA=1 renderScale=1 HDR=on Bloom=off
+family,case,repeat,render_n,cpu_n,cpu_p50_ms,cpu_p95_ms,gpu_n,gpu_p50_ms,gpu_p95_ms
+2D,Baseline,1,180,180,1.2567,1.9168,0,N/A,N/A
+2D,4 directions,1,180,180,1.3841,2.0995,0,N/A,N/A
+2D,8 directions,1,180,180,1.1610,1.8492,0,N/A,N/A
+2D,3 radii × 8,1,180,180,1.4774,2.1969,0,N/A,N/A
+2D,SDF,1,180,180,1.0918,1.4521,0,N/A,N/A
+2D,Baked,1,180,180,1.2152,1.6647,0,N/A,N/A
+2D,Baked,2,180,180,1.0950,1.4534,0,N/A,N/A
+2D,SDF,2,180,180,1.1154,1.7092,0,N/A,N/A
+2D,3 radii × 8,2,180,180,1.0870,1.4890,0,N/A,N/A
+2D,8 directions,2,180,180,1.1151,1.6039,0,N/A,N/A
+2D,4 directions,2,180,180,1.4139,2.0250,0,N/A,N/A
+2D,Baseline,2,180,180,1.1228,1.9101,0,N/A,N/A
+2D,Baseline,3,180,180,1.1627,1.6160,0,N/A,N/A
+2D,4 directions,3,180,180,1.6611,2.9830,0,N/A,N/A
+2D,8 directions,3,180,180,1.5020,2.3005,0,N/A,N/A
+2D,3 radii × 8,3,180,180,1.1830,1.7685,0,N/A,N/A
+2D,SDF,3,180,180,1.1979,2.1030,0,N/A,N/A
+2D,Baked,3,180,180,1.2824,1.7955,0,N/A,N/A

@@ -1,0 +1,28 @@
+﻿# Unity 6000.6.7f1 | Windows 11  (10.0.26200) | 12th Gen Intel(R) Core(TM) i5-12400F | NVIDIA GeForce GTX 1650 | Direct3D 12 [level 12.1]
+# Editor=True | timingEnabled=True | 1280x720 | count=64 | projected bounds coverage=76.4 %
+# warmup=120 sample_window=180 repeats=3 vSync=0 targetFrameRate=-1 MSAA=1 renderScale=1 HDR=on Bloom=off
+family,case,repeat,render_n,cpu_n,cpu_p50_ms,cpu_p95_ms,gpu_n,gpu_p50_ms,gpu_p95_ms
+3D,3D Baseline,1,180,180,1.8284,2.2597,0,N/A,N/A
+3D,3D Hull,1,180,180,1.8860,2.3717,0,N/A,N/A
+3D,Depth buffer,1,180,180,1.9208,2.4616,0,N/A,N/A
+3D,Normal buffer,1,180,180,1.9278,2.5181,0,N/A,N/A
+3D,Both buffers,1,180,180,1.8075,2.1590,0,N/A,N/A
+3D,Depth edges,1,180,180,1.9129,2.4956,0,N/A,N/A
+3D,Normal edges,1,180,180,1.9909,2.5181,0,N/A,N/A
+3D,Depth + Normal,1,180,180,1.9915,2.2726,0,N/A,N/A
+3D,Depth + Normal,2,180,180,1.9551,2.3642,0,N/A,N/A
+3D,Normal edges,2,180,180,1.9490,2.3740,0,N/A,N/A
+3D,Depth edges,2,180,180,2.6451,3.5123,0,N/A,N/A
+3D,Both buffers,2,180,180,2.2383,2.6919,0,N/A,N/A
+3D,Normal buffer,2,180,180,1.9107,3.0629,0,N/A,N/A
+3D,Depth buffer,2,180,180,1.7762,2.1462,0,N/A,N/A
+3D,3D Hull,2,180,180,1.6653,2.1287,0,N/A,N/A
+3D,3D Baseline,2,180,180,1.7320,2.2042,0,N/A,N/A
+3D,3D Baseline,3,180,180,1.9228,2.4158,0,N/A,N/A
+3D,3D Hull,3,180,180,1.6372,2.1710,0,N/A,N/A
+3D,Depth buffer,3,180,180,1.7386,2.3399,0,N/A,N/A
+3D,Normal buffer,3,180,180,1.8742,3.0435,0,N/A,N/A
+3D,Both buffers,3,180,180,1.6594,2.3536,0,N/A,N/A
+3D,Depth edges,3,180,180,1.8699,2.4677,0,N/A,N/A
+3D,Normal edges,3,180,180,1.7038,2.2859,0,N/A,N/A
+3D,Depth + Normal,3,180,180,1.8713,2.6950,0,N/A,N/A

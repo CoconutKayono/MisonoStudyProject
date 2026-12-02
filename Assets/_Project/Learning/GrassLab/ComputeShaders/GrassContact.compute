@@ -1,0 +1,48 @@
+#pragma kernel AdvanceContact
+
+Texture2D<float4> _GrassContactPrevious;
+RWTexture2D<float4> _GrassContactNext;
+float4 _GrassContactArea; // 左下世界 XZ、矩形宽度（米）。
+float4 _GrassContactStep; // 当前步长、强度、恢复速率。
+float4 _GrassContactSites[8];  // 世界 XZ、半径、压力。
+float4 _GrassContactMotion[8]; // 方向 XZ、归一化速度。
+int _GrassContactCount;
+
+[numthreads(8, 8, 1)]
+void AdvanceContact(uint3 id : SV_DispatchThreadID)
+{
+    uint width, height;
+    _GrassContactNext.GetDimensions(width, height);
+    if (id.x >= width || id.y >= height) return;
+    float2 p = _GrassContactArea.xy + (id.xy + 0.5) / float2(width, height) * _GrassContactArea.zw;
+    float3 history = _GrassContactPrevious.Load(int3(id.xy, 0)).xyz;
+    float dt = _GrassContactStep.x;
+    float release = _GrassContactStep.z;
+
+    // XY 保留有方向的弯曲。Z 是恢复稍慢的压痕，互不替代。
+    float2 flex = history.xy * exp(-dt * release * 1.45);
+    float flat = history.z * exp(-dt * release);
+    float2 target = 0;
+    float pressure = 0;
+    [loop] for (int i = 0; i < _GrassContactCount; i++)
+    {
+        float4 source = _GrassContactSites[i];
+        float4 motion = _GrassContactMotion[i];
+        float2 delta = p - source.xy;
+        float distance = length(delta);
+        float influence = (1.0 - smoothstep(0.12, 1.0, distance / source.z)) * source.w;
+        float2 away = delta / max(0.06, distance);
+        target += (away * 0.73 + motion.xy * (0.22 + motion.z * 0.59)) *
+            (influence * _GrassContactStep.y);
+        pressure = max(pressure, influence * (_GrassContactStep.y * (0.42 + 0.47 * motion.z)));
+    }
+    float maximum = min(length(target), 1.35);
+    target *= maximum / max(length(target), 0.001);
+    if (pressure > 0.003)
+    {
+        flex = lerp(flex, target, 1.0 - exp(-dt * 14.0));
+        flat = max(flat, saturate(pressure) * (1.0 - exp(-dt * 9.0)) +
+            min(flat, saturate(pressure)) * exp(-dt * 9.0));
+    }
+    _GrassContactNext[id.xy] = float4(flex, flat, 0);
+}

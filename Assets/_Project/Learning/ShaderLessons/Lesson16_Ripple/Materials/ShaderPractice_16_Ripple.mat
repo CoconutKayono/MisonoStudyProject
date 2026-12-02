@@ -24,18 +24,18 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 10300, guid: 0000000000000000f000000000000000, type: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Amplitude: 0.0268
-    - _FadeEnd: 1
-    - _FadeStart: 0
-    - _Speed: -1.17
-    - _Wavelength: 0.155
+    - _Amplitude: 0.01
+    - _FadeEnd: 0.7
+    - _FadeStart: 0.3
+    - _Speed: 0.1
+    - _Wavelength: 0.02
     m_Colors:
-    - _BaseColor: {r: 0.509434, g: 0, b: 0, a: 1}
+    - _BaseColor: {r: 0.740566, g: 0.7870746, b: 1, a: 1}
     - _Center: {r: 0.5, g: 0.5, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

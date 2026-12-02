@@ -1,0 +1,45 @@
+#pragma kernel Distribute
+
+struct RainDrop
+{
+    float4 positionSeed;
+    float4 velocityLayer;
+};
+
+RWStructuredBuffer<RainDrop> _RainDrops;
+int4 _RainCounts;
+float4 _RainTravel, _RainCenter, _RainVelocity;
+
+float Random01(uint id)
+{
+    // 多次混乘打散相邻粒子 ID，24 位尾数适合精确映射到 [0,1)。
+    id ^= id >> 16;
+    id *= 0x7feb352du;
+    id ^= id >> 15;
+    id *= 0x846ca68bu;
+    id ^= id >> 16;
+    return (id & 0x00ffffffu) * (1.0 / 16777216.0);
+}
+
+[numthreads(128, 1, 1)]
+void Distribute(uint3 thread : SV_DispatchThreadID)
+{
+    uint index = thread.x;
+    if (index >= (uint)_RainCounts.w) return;
+
+    uint layer = index < (uint)_RainCounts.x ? 0 :
+        index < (uint)(_RainCounts.x + _RainCounts.y) ? 1 : 2;
+    uint localId = layer == 0 ? index : layer == 1 ? index - _RainCounts.x :
+        index - (_RainCounts.x + _RainCounts.y);
+    uint seed = localId * 7 + layer * 739391u;
+    float2 area = layer == 0 ? float2(21, 19) : layer == 1 ? float2(44, 39) : float2(76, 66);
+    float2 center = _RainCenter.xz + (layer == 0 ? float2(5, -9) : layer == 1 ? float2(0, 0) : float2(-5, 12));
+    float2 baseUV = float2(Random01(seed + 71), Random01(seed + 193));
+    float2 xz = center + (frac(baseUV + _RainTravel.xy / area) - 0.5) * area;
+    float height = frac(Random01(seed + 307) - _RainTravel.z / 22.0);
+    RainDrop drop;
+    // 体积边界留给绘制端羽化。积分位移让调整风向时仅改变后续运动。
+    drop.positionSeed = float4(xz.x, _RainCenter.y + height * 22.0 - 0.8, xz.y, Random01(seed + 911));
+    drop.velocityLayer = float4(_RainVelocity.xyz, layer);
+    _RainDrops[index] = drop;
+}

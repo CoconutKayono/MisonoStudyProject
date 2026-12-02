@@ -1,0 +1,68 @@
+#pragma kernel SelectRoots
+#include "../Shaders/GrassData.hlsl"
+#include "../Shaders/GrassWind.hlsl"
+#include "../Shaders/GrassInteraction.hlsl"
+
+StructuredBuffer<GrassRoot> _GrassRoots;
+AppendStructuredBuffer<GrassDraw> _Near, _Middle, _Far, _Shadows;
+int _GrassRootCount;
+float _GrassDensity, _GrassMix;
+float4 _GrassSpecies;
+float4 _GrassView;
+float4 _GrassPlanes[6];
+float4 _GrassBands;      // 近/中/最远距离，以及过渡带半宽。
+float4 _GrassVisibility; // 远景密度比例、阴影距离、阴影抽样比例、全局高度。
+
+bool InGrassFrustum(float3 p, float radius)
+{
+    [unroll] for (int i = 0; i < 6; i++)
+        if (dot(_GrassPlanes[i].xyz, p) + _GrassPlanes[i].w < -radius)
+            return false;
+    return true;
+}
+
+[numthreads(64, 1, 1)]
+void SelectRoots(uint3 dispatch : SV_DispatchThreadID)
+{
+    uint index = dispatch.x;
+    if (index >= (uint)_GrassRootCount) return;
+    GrassRoot root = _GrassRoots[index];
+    float tall = root.site.y < saturate(_GrassMix + root.site.z) ? 1.0 : 0.0;
+    float speciesCoverage = lerp(_GrassSpecies.z, _GrassSpecies.w, tall);
+    if (root.site.x >= _GrassDensity * root.site.w * speciesCoverage) return;
+
+    float distance = length(root.origin.xyz - _GrassView.xyz);
+    float fade = 1.0 - smoothstep(_GrassBands.z - 5.5, _GrassBands.z, distance);
+    float sparse = lerp(1.0, _GrassVisibility.x, smoothstep(_GrassBands.y - 3.0, _GrassBands.z - 5.0, distance));
+    float expectedHeight = root.origin.w * _GrassVisibility.w * lerp(_GrassSpecies.x, _GrassSpecies.y, tall);
+    float3 center = root.origin.xyz + float3(0, expectedHeight * 0.4, 0);
+    float radius = expectedHeight * 0.68 + 1.65;
+    bool color = distance < _GrassBands.z && InGrassFrustum(center, radius) &&
+        GrassHash(index * 2141 + 93) < sparse;
+    // 阴影有独立距离与抽样。容纳镜头外一小圈可能投影进来的草簇。
+    bool caster = distance < _GrassVisibility.y && InGrassFrustum(center, radius + 2.5) &&
+        GrassHash(index * 9757 + 230) < _GrassVisibility.z;
+    if (!color && !caster) return;
+
+    GrassDraw draw = (GrassDraw)0;
+    draw.index = index;
+    draw.tall = tall;
+    draw.fade = max(0.04, fade);
+    draw.flex = SampleGrassWind(root.origin.xz, root.shape.w) * root.origin.w;
+    draw.pad = float2(_GrassWindDetail.w + root.shape.w * 3.76, _GrassWindDetail.z * 0.027);
+    float3 contact = SampleGrassContact(root.origin.xz);
+    draw.flex = draw.flex * (1.0 - contact.z * 0.65) + contact.xy;
+    draw.flatten = contact.z;
+
+    if (color)
+    {
+        // 不变随机数在距离带内分散切换。相邻草簇不会在同一条圆弧上一起跳变。
+        float blend = GrassHash(index * 2941 + 451);
+        float nearWeight = 1.0 - smoothstep(_GrassBands.x - _GrassBands.w, _GrassBands.x + _GrassBands.w, distance);
+        float farWeight = smoothstep(_GrassBands.y - _GrassBands.w, _GrassBands.y + _GrassBands.w, distance);
+        if (blend < nearWeight) _Near.Append(draw);
+        else if (blend > 1.0 - farWeight) _Far.Append(draw);
+        else _Middle.Append(draw);
+    }
+    if (caster) _Shadows.Append(draw);
+}
